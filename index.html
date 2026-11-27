@@ -63,7 +63,17 @@
   .option:active { background: #eef1fb; border-color: #4a6cf7; }
   .option .letter { font-weight: 700; color: #4a6cf7; min-width: 18px; }
   .option.selected { background: #e6ebff; border-color: #4a6cf7; }
-  .option.disabled { pointer-events: none; opacity: 0.7; }
+  .option.disabled { pointer-events: none; }
+  .option.correct {
+    background: #d4f8e0 !important;
+    border-color: #27ae60 !important;
+  }
+  .option.correct .letter { color: #27ae60; }
+  .option.wrong {
+    background: #ffe0e0 !important;
+    border-color: #e74c3c !important;
+  }
+  .option.wrong .letter { color: #e74c3c; }
 
   .result-box { text-align: center; padding: 10px 0 4px; }
   .result-box .name-line { font-size: 15px; color: #444; margin-bottom: 2px; }
@@ -73,6 +83,32 @@
   .result-box .detail { font-size: 14px; color: #666; margin-bottom: 22px; }
   .hidden { display: none; }
   .send-status { font-size: 12px; color: #888; margin-top: 12px; text-align: center; line-height: 1.5; }
+
+  /* Kunci jawaban akhir */
+  .key-section {
+    margin-top: 24px;
+    border-top: 2px dashed #d7dce8;
+    padding-top: 18px;
+    text-align: left;
+  }
+  .key-section h2 {
+    font-size: 16px; margin: 0 0 12px; color: #1a1a2e;
+  }
+  .key-item {
+    background: #f8f9fe;
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin-bottom: 8px;
+    font-size: 13px;
+    line-height: 1.4;
+  }
+  .key-item .k-q { font-weight: 600; margin-bottom: 4px; }
+  .key-item .k-a { color: #27ae60; font-weight: 600; }
+  .key-scroll {
+    max-height: 380px;
+    overflow-y: auto;
+    padding-right: 4px;
+  }
 </style>
 </head>
 <body>
@@ -112,6 +148,12 @@
       <button class="main-btn" id="restartBtn">Ulangi Kuis</button>
       <div class="send-status" id="sendStatus"></div>
     </div>
+
+    <!-- KUNCI JAWABAN LENGKAP -->
+    <div class="key-section">
+      <h2>🔑 Kunci Jawaban Lengkap</h2>
+      <div class="key-scroll" id="keyList"></div>
+    </div>
   </div>
 
 </div>
@@ -121,7 +163,7 @@
 const GOOGLE_SHEET_URL = "https://script.google.com/macros/s/AKfycbxcyG5HJMtK0ZCMDyP1rFmXwJrxQpY5hOHOwIYU66h6cbxit_cKBJK9nuohzxDk28o/exec";
 const DURATION_SECONDS = 60 * 60;
 
-// ==================== DATA SOAL (nomor bawaan dihapus) ====================
+// ==================== DATA SOAL ====================
 const QUESTIONS = [
   { q: "Menyisir kulit kepala berguna untuk...", opts: ["Meluruskan rambut","Memperlancar aliran darah","Menyiapkan kondisi pengguna","Melembapkan kulit kepala"], ans: 1 },
   { q: "Saat menuruni lereng, hal yang harus diperhatikan perawat lansia bagi pengguna kursi roda adalah...", opts: ["Menuruni lereng dengan kursi roda menghadap ke depan","Staf perawat tidak perlu menginjak tuas kuat-kuat","Menuruni lereng dengan kursi roda menghadap ke belakang","Staf perawat merentangkan kakinya ke samping"], ans: 2 },
@@ -230,6 +272,7 @@ const scoreBig    = document.getElementById("scoreBig");
 const scoreDetail = document.getElementById("scoreDetail");
 const pctBig      = document.getElementById("pctBig");
 const sendStatus  = document.getElementById("sendStatus");
+const keyList     = document.getElementById("keyList");
 const LETTERS = ["A","B","C","D","E"];
 
 // ==================== EVENT ====================
@@ -305,18 +348,31 @@ function renderQuestion() {
 function selectAnswer(sel) {
   if (answered || quizFinished) return;
   answered = true;
+
   const els = optionsBox.querySelectorAll(".option");
+  const correctIdx = quizData[currentIndex].ans;
+
   els.forEach((el, i) => {
     el.classList.add("disabled");
-    if (i === sel) el.classList.add("selected");
+    if (i === correctIdx) {
+      el.classList.add("correct");   // kunci jawaban selalu ditampilkan hijau
+    }
+    if (i === sel && sel !== correctIdx) {
+      el.classList.add("wrong");     // pilihan salah ditampilkan merah
+    }
+    if (i === sel && sel === correctIdx) {
+      el.classList.add("selected");
+    }
   });
-  if (sel === quizData[currentIndex].ans) score++;
+
+  if (sel === correctIdx) score++;
+
   setTimeout(() => {
     if (quizFinished) return;
     currentIndex++;
     if (currentIndex < quizData.length) renderQuestion();
     else finishQuiz(false);
-  }, 350);
+  }, 1000); // jeda lebih lama agar koreksi terlihat
 }
 function finishQuiz(timeUp) {
   if (quizFinished) return;
@@ -335,6 +391,8 @@ function finishQuiz(timeUp) {
   pctBig.textContent = pct + "%";
   progressBar.style.width = "100%";
 
+  renderAnswerKey();   // tampilkan kunci jawaban lengkap di akhir
+
   sendToGoogleSheet({
     nama: playerName,
     kelas: playerClass,
@@ -343,6 +401,20 @@ function finishQuiz(timeUp) {
     persentase: pct,
     waktuHabis: timeUp ? "Ya" : "Tidak",
     terjawab: answeredCount
+  });
+}
+
+// ==================== KUNCI JAWABAN LENGKAP ====================
+function renderAnswerKey() {
+  keyList.innerHTML = "";
+  // Tampilkan sesuai urutan asli soal (1–70), bukan urutan acak
+  QUESTIONS.forEach((item, idx) => {
+    const div = document.createElement("div");
+    div.className = "key-item";
+    div.innerHTML =
+      '<div class="k-q">' + (idx + 1) + '. ' + item.q + '</div>' +
+      '<div class="k-a">✔ ' + LETTERS[item.ans] + '. ' + item.opts[item.ans] + '</div>';
+    keyList.appendChild(div);
   });
 }
 
