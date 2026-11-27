@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kuis SSW Kaigo - MIXED 2</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: #f2f4f8;
+    color: #1a1a2e;
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    padding: 16px;
+  }
+  .app {
+    width: 100%;
+    max-width: 560px;
+    background: #fff;
+    border-radius: 18px;
+    box-shadow: 0 6px 24px rgba(0,0,0,0.08);
+    padding: 22px 18px;
+    align-self: flex-start;
+    margin-top: 10px;
+  }
+  h1 { font-size: 20px; margin: 0 0 6px; text-align: center; }
+  .sub { font-size: 13px; color: #666; text-align: center; margin-bottom: 20px; }
+  label { font-size: 13px; font-weight: 600; color: #444; display: block; margin-bottom: 6px; }
+  input[type="text"] {
+    width: 100%; padding: 14px; font-size: 16px;
+    border: 1.5px solid #ccd2e0; border-radius: 12px; outline: none; margin-bottom: 14px;
+  }
+  input[type="text"]:focus { border-color: #4a6cf7; }
+  button.main-btn {
+    width: 100%; padding: 15px; font-size: 16px; font-weight: 600;
+    color: #fff; background: #4a6cf7; border: none; border-radius: 12px;
+    cursor: pointer; transition: background 0.2s;
+  }
+  button.main-btn:active { background: #3a57d6; }
+  button.main-btn:disabled { background: #a6b3e8; }
+
+  .timer-bar {
+    display: flex; justify-content: space-between; align-items: center;
+    background: #eef1fb; border-radius: 10px; padding: 8px 12px;
+    font-size: 14px; font-weight: 600; color: #3a57d6; margin-bottom: 12px;
+  }
+  .timer-bar.warning { background: #ffe6e6; color: #c0392b; }
+
+  .progress-wrap { height: 8px; background: #e4e8f2; border-radius: 99px; overflow: hidden; margin-bottom: 6px; }
+  .progress-bar { height: 100%; width: 0%; background: #4a6cf7; border-radius: 99px; transition: width 0.25s ease; }
+  .counter { font-size: 13px; color: #888; text-align: right; margin-bottom: 14px; }
+  .q-text { font-size: 15.5px; font-weight: 600; line-height: 1.45; margin-bottom: 16px; }
+  .options { display: flex; flex-direction: column; gap: 10px; }
+  .option {
+    display: flex; align-items: flex-start; gap: 10px;
+    padding: 12px 14px; border: 1.5px solid #d7dce8; border-radius: 12px;
+    background: #fafbff; cursor: pointer; font-size: 14px; line-height: 1.4;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .option:active { background: #eef1fb; border-color: #4a6cf7; }
+  .option .letter { font-weight: 700; color: #4a6cf7; min-width: 18px; }
+  .option.selected { background: #e6ebff; border-color: #4a6cf7; }
+  .option.disabled { pointer-events: none; opacity: 0.7; }
+
+  .result-box { text-align: center; padding: 10px 0 4px; }
+  .result-box .name-line { font-size: 15px; color: #444; margin-bottom: 2px; }
+  .result-box .class-line { font-size: 13px; color: #777; margin-bottom: 16px; }
+  .result-box .score-big { font-size: 46px; font-weight: 800; color: #4a6cf7; line-height: 1; margin: 10px 0 4px; }
+  .result-box .pct-big { font-size: 22px; font-weight: 700; color: #1a1a2e; margin-bottom: 18px; }
+  .result-box .detail { font-size: 14px; color: #666; margin-bottom: 22px; }
+  .hidden { display: none; }
+  .send-status { font-size: 12px; color: #888; margin-top: 12px; text-align: center; line-height: 1.5; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- SCREEN 1 -->
+  <div id="screen-start">
+    <h1>Latihan Soal SSW Kaigo</h1>
+    <p class="sub">MIXED ② — 70 soal · 60 menit</p>
+    <label for="nameInput">Nama</label>
+    <input type="text" id="nameInput" placeholder="Tulis nama lengkap" autocomplete="off">
+    <label for="classInput">Kelas</label>
+    <input type="text" id="classInput" placeholder="Tulis kelas" autocomplete="off">
+    <button class="main-btn" id="startBtn" style="margin-top:8px;">Mulai Kuis</button>
+  </div>
+
+  <!-- SCREEN 2 -->
+  <div id="screen-quiz" class="hidden">
+    <div class="timer-bar" id="timerBar">
+      <span>⏱ Sisa waktu</span>
+      <span id="timerText">60:00</span>
+    </div>
+    <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+    <div class="counter" id="counter">1 / 70</div>
+    <div class="q-text" id="qText"></div>
+    <div class="options" id="options"></div>
+  </div>
+
+  <!-- SCREEN 3 -->
+  <div id="screen-result" class="hidden">
+    <div class="result-box">
+      <div class="name-line" id="resultName"></div>
+      <div class="class-line" id="resultClass"></div>
+      <div class="score-big" id="scoreBig">0</div>
+      <div class="detail" id="scoreDetail">dari 70 soal</div>
+      <div class="pct-big" id="pctBig">0%</div>
+      <button class="main-btn" id="restartBtn">Ulangi Kuis</button>
+      <div class="send-status" id="sendStatus"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ==================== KONFIGURASI ====================
+const GOOGLE_SHEET_URL = "https://script.google.com/macros/s/AKfycbxcyG5HJMtK0ZCMDyP1rFmXwJrxQpY5hOHOwIYU66h6cbxit_cKBJK9nuohzxDk28o/exec";
+const DURATION_SECONDS = 60 * 60;
+
+// ==================== DATA SOAL ====================
+const QUESTIONS = [
+  { q: "1. Menyisir kulit kepala berguna untuk...", opts: ["Meluruskan rambut","Memperlancar aliran darah","Menyiapkan kondisi pengguna","Melembapkan kulit kepala"], ans: 1 },
+  { q: "2. Saat menuruni lereng, hal yang harus diperhatikan perawat lansia bagi pengguna kursi roda adalah...", opts: ["Menuruni lereng dengan kursi roda menghadap ke depan","Staf perawat tidak perlu menginjak tuas kuat-kuat","Menuruni lereng dengan kursi roda menghadap ke belakang","Staf perawat merentangkan kakinya ke samping"], ans: 2 },
+  { q: "3. Hal yang harus diperhatikan perawat lansia dalam praktik perawatan makan adalah...", opts: ["Melakukan perawatan dengan posisi berdiri","Untuk hemiplegia, menyuapkan makanan dari mulut sisi yang sakit","Mengajak pengguna berbicara saat mengunyah","Meminta pengguna tetap duduk ±30 menit setelah makan untuk mencegah pneumonia aspirasi"], ans: 3 },
+  { q: "4. Yang TIDAK termasuk zat-zat yang dikeluarkan ketika ekskresi adalah...", opts: ["Urine","Feses","Oksigen","Karbon dioksida"], ans: 2 },
+  { q: "5. Proses pengeluaran sisa pencernaan berupa feses disebut...", opts: ["Ekskresi","Urinary","Defekasi","Deglutisi"], ans: 2 },
+  { q: "6. Peralatan ekskresi untuk orang yang ingin berkemih/defekasi tetapi terbaring dan sulit duduk adalah...", opts: ["Toilet portabel","Popok sekali pakai","Pembalut","Pispot"], ans: 3 },
+  { q: "7. Kondisi otak menciut dan muncul plak senilis termasuk demensia tipe...", opts: ["Vaskular","Body Lewy","Alzheimer","Frontotemporal"], ans: 2 },
+  { q: "8. Memori yang diingat oleh tubuh adalah...", opts: ["Memori priming","Memori episodik","Memori semantik","Memori prosedural"], ans: 3 },
+  { q: "9. Yang merupakan gejala perilaku dan mental (BPSD) adalah...", opts: ["Berkeliaran","Gangguan kemampuan memahami dan menilai","Gangguan memori","Disfungsi eksekutif"], ans: 0 },
+  { q: "10. Gejala disorientasi yang benar adalah...", opts: ["Tidak bisa mengingat hal/informasi baru","Sulit menghitung uang","Bangun tengah malam dan ingin bepergian","Tidak bisa memahami prosedur dan bertindak"], ans: 2 },
+  { q: "11. Menjadi tidak tahu tata cara memasak termasuk gejala inti...", opts: ["Disorientasi","Disfungsi eksekutif","Gangguan kemampuan memahami dan menilai","Gangguan memori"], ans: 1 },
+  { q: "12. Pengidap demensia merasakan kekhawatiran dan kebingungan yang menyebabkan...", opts: ["Depresi","Manik","Delusi dan halusinasi","Disfungsi eksekutif"], ans: 2 },
+  { q: "13. Berikut karakteristik penuaan yang benar, KECUALI...", opts: ["Dipengaruhi lingkungan sekitar","Menjadi lebih mudah sakit","Berbeda-beda pada setiap orang","Dipengaruhi gaya hidup"], ans: 1 },
+  { q: "14. Pernyataan yang benar mengenai denyut nadi manusia...", opts: ["Denyut nadi adalah detak jantung yang ditransmisikan lewat pembuluh vena","Frekuensi denyut nadi manusia sama","Secara umum, makin muda seseorang makin tinggi frekuensi denyut nadinya","Semakin tua seseorang semakin tinggi frekuensi denyut nadinya"], ans: 2 },
+  { q: "15. Otak dan medula spinalis termasuk ke dalam...", opts: ["Saraf spinal","Saraf tepi","Saraf pusat","Saraf kranial"], ans: 2 },
+  { q: "16. Secara umum sistem saraf dibagi menjadi...", opts: ["Saraf pusat dan medula spinalis","Saraf pusat dan saraf tepi","Saraf tepi dan saraf spinal","Saraf kranial dan saraf spinal"], ans: 1 },
+  { q: "17. Saraf yang bekerja saat beraktivitas dan tegang (khawatir, marah, stres) adalah...", opts: ["Saraf parasimpatik","Saraf otonom","Saraf tepi","Saraf simpatik"], ans: 3 },
+  { q: "18. Sistem yang menjaga postur, bergerak, dan membentuk organ internal adalah...", opts: ["Sistem otot","Sistem indra","Sistem pernapasan","Sistem saraf"], ans: 0 },
+  { q: "19. Yang dimaksud dengan tidur REM adalah...", opts: ["Tidur nyenyak","Tidur sepanjang hari","Tidur dangkal","Tidur siang hari"], ans: 2 },
+  { q: "20. Dalam mekanisme menangkap suara, yang bertugas menerima suara sebagai getaran adalah...", opts: ["Koklea","Osikel","Gendang telinga","Saraf pendengaran"], ans: 2 },
+  { q: "21. Apa yang dimaksud dengan layanan ambulatori?", opts: ["Layanan day service","Layanan kunjungan ke rumah pengguna","Layanan home help service","Layanan panti wreda perawatan khusus"], ans: 0 },
+  { q: "22. Pernyataan yang benar mengenai prinsip mekanika tubuh adalah...", opts: ["Mempersempit landasan penopang untuk merendahkan pusat berat","Mendekatkan pusat berat ke sisi yang mendapatkan perawatan","Menggunakan otot yang lebih kecil","Memperlebar bentuk tubuh pengguna"], ans: 1 },
+  { q: "23. Poin penting mencegah sakit pinggang pada staf perawat lansia, KECUALI...", opts: ["Memanfaatkan kemampuan staf perawat seluruhnya dalam perawatan berpindah","Menggunakan alat bantu seperti papan penggeser dan alat pemindah","Menggunakan alat bantu seperti papan penggeser dan alat pemindah","Meninjau gaya hidup staf perawat lansia"], ans: 0 },
+  { q: "24. Salah satu kegiatan yang dapat menjaga kesehatan mental staf perawat lansia adalah...", opts: ["Makan-minum sesuai keinginan tanpa memikirkan gizi","Berbicara dan berkonsultasi dengan senior dan rekan kerja","Olahraga sesuka hati","Berdiam diri seharian di dalam kamar"], ans: 1 },
+  { q: "25. Pengertian patogen yang benar adalah...", opts: ["Patogen adalah sumber penyakit","Patogen adalah mikroorganisme penyebab penyakit","Patogen adalah infeksi penyakit menular","Patogen adalah sumber infeksi"], ans: 1 },
+  { q: "26. Inang merupakan elemen penyakit yang menular melalui...", opts: ["Manusia dan hewan","Benda mati","Makanan","Mikroorganisme"], ans: 0 },
+  { q: "27. Cara berpikir tentang kehidupan yang mencakup kekayaan spiritual seperti rasa puas dan bahagia adalah...", opts: ["Quantity of life","Quaranty of life","Quality of life","Quality of live"], ans: 2 },
+  { q: "28. Yang TIDAK termasuk jenis tindakan kekerasan yang dilindungi HAM adalah...", opts: ["Kekerasan seksual dan ekonomi","Kekerasan fisik dan psikis","Kekerasan sosial media","Kekerasan ekonomi dan pengabaian lansia (neglect)"], ans: 2 },
+  { q: "29. Contoh pembatasan fisik adalah pernyataan berikut KECUALI...", opts: ["Mengikat tubuh agar pengguna tidak bisa bergerak","Memagari tempat tidur","Mengurung pengguna di kamar","Meminumkan obat psikotropika sesuai dosis"], ans: 3 },
+  { q: "30. Bagian lobus temporal pada otak berfungsi untuk...", opts: ["Penciuman, pengendalian gerakan, emosi","Indra pengecap, penilaian, pemahaman","Penglihatan","Pendengaran, pemahaman bahasa, pengetahuan dan memori"], ans: 3 },
+  { q: "31. Fungsi batang otak adalah...", opts: ["Mengatur frekuensi detak jantung, pernapasan, dan menelan","Pusat saraf otonom","Mengatur keseimbangan tubuh","Mengatur gerakan"], ans: 0 },
+  { q: "32. Berikut penyebab terjadinya edema, KECUALI...", opts: ["Penurunan kekuatan otot ekstremitas bawah","Penurunan kekuatan otot ekstremitas atas","Berbaring dalam jangka waktu lama","Kulit kering karena penuaan"], ans: 3 },
+  { q: "33. Gejala penyakit osteoporosis adalah...", opts: ["Punggung membulat/bungkuk, nyeri pinggang, tinggi badan menyusut","Punggung membungkuk, sering batuk","Punggung membulat, tinggi badan bertambah, badan tegak lurus","Terjadi pembengkakan di seluruh atau sebagian anggota tubuh"], ans: 0 },
+  { q: "34. Pengidap gejala gangguan mental adalah berikut ini KECUALI...", opts: ["Delusi","Depresi","Manik","Hipertensi"], ans: 3 },
+  { q: "35. Alat bantu yang rusak bisa menyebabkan kecelakaan; cara tepat mencegahnya adalah...", opts: ["Memeriksa lingkungan sekitar","Mengamati kondisi pengguna","Memeriksa alat bantu sebelum digunakan","Memastikan pakaian pengguna sudah tepat"], ans: 2 },
+  { q: "36. Kulit pengguna akan terlihat saat mandi, maka staf perawat harus memperhatikan privasi supaya pengguna...", opts: ["Aman","Bebas","Mandiri","Tidak merasa malu"], ans: 3 },
+  { q: "37. Orang yang bertugas melatih tindakan untuk aktivitas keseharian adalah...", opts: ["Terapis fisik","Terapis okupasi","Terapis wicara","Dokter umum"], ans: 1 },
+  { q: "38. Frekuensi urin normal adalah...", opts: ["1–3 kali/hari","4–6 kali/hari","4–8 kali/hari","7–8 kali/hari"], ans: 2 },
+  { q: "39. Yang TIDAK termasuk sumber infeksi adalah...", opts: ["Darah","Cairan tubuh","Patogen","Ekskreta"], ans: 2 },
+  { q: "40. Contoh metode dan alat komunikasi dengan pengguna afasia adalah...", opts: ["Mengedipkan mata","Selalu memanggil nama pengguna","Menepuk tangan","Memanfaatkan gambar atau ilusi"], ans: 3 },
+  { q: "41. Yang BUKAN metode/alat bantu komunikasi bagi pengguna gangguan pendengaran adalah...", opts: ["Berbicara sekeras-kerasnya","Alat bantu dengar","Bahasa isyarat","Komunikasi tertulis"], ans: 0 },
+  { q: "42. Menelantarkan orang yang memerlukan perawatan lansia termasuk...", opts: ["Kekerasan fisik","Kekerasan psikis","Pengabaian perawatan lansia","Kekerasan ekonomi"], ans: 2 },
+  { q: "43. Berikut hal yang dapat menurunkan kekebalan tubuh, KECUALI...", opts: ["Olahraga berat","Kurang tidur","Makan teratur","Kelelahan"], ans: 2 },
+  { q: "44. Influenza adalah penyakit yang penyebarannya melalui infeksi...", opts: ["Droplet","Udara","Kontak","Suara"], ans: 0 },
+  { q: "45. Fungsi utama tulang adalah...", opts: ["Menopang tubuh","Mengatur suhu tubuh","Mengatur gerakan tubuh","Mengatur pernapasan"], ans: 0 },
+  { q: "46. Ketika pengguna bercerita dan mengeluh, reaksi yang TIDAK seharusnya diperlihatkan staf perawat adalah...", opts: ["Mendengarkan dengan seksama","Memberi nasihat dan mengatakan tindakan pengguna salah","Membayangkan posisi pengguna dan mengerti perasaannya","Menerima kondisi pengguna dan membuatnya tenang"], ans: 1 },
+  { q: "47. Urutan cara berjalan dengan 3 gerakan adalah...", opts: ["Tongkat–sisi sehat–sisi sakit","Tongkat–sisi sakit–sisi sehat","Sisi sehat–tongkat–sisi sakit","Sisi sehat–sisi sakit–tongkat"], ans: 0 },
+  { q: "48. Etika profesi staf perawat lansia ada 4, KECUALI...", opts: ["Pertimbangan terhadap privasi","Menjaga pembatasan fisik","Larangan pembatasan fisik","Tidak melakukan kekerasan"], ans: 1 },
+  { q: "49. Hipertensi, diabetes, perubahan arteri koroner merupakan penyebab penyakit...", opts: ["Kardiovaskular","Pneumonia aspirasi","Edema","Serebrovaskular"], ans: 0 },
+  { q: "50. Diare, muntah, asupan cairan berkurang merupakan penyebab gejala penyakit...", opts: ["Dehidrasi","Demam","Konstipasi","Edema"], ans: 0 },
+  { q: "51. 3 benda yang tidak boleh dilepas saat melakukan perawatan lansia adalah...", opts: ["Sarung tangan, topi, kacamata","Sarung tangan, celemek, masker","Sarung tangan, masker, sepatu","Sarung tangan, celemek, topi"], ans: 1 },
+  { q: "52. Contoh penyakit yang disebabkan infeksi udara adalah...", opts: ["Norovirus","Influenza","Tuberkulosis","O157"], ans: 2 },
+  { q: "53. Yang BUKAN dasar pengendalian penyakit menular adalah...", opts: ["Tidak membawa masuk","Tidak membawa keluar","Tidak menyebarkan","Tidak menyimpan"], ans: 3 },
+  { q: "54. Pernyataan yang benar berdasarkan ICF adalah...", opts: ["Disabilitas harus mendapat tempat eksklusif dan jangan diberi ruang hidup mandiri","Partisipasi peran hanya di tempat kerja bukan di masyarakat","Disabilitas bukan dilihat dari kesan negatif melainkan bagian dari individualitas manusia","Aktivitas hanya terdiri dari ADL"], ans: 2 },
+  { q: "55. Berikut yang TIDAK termasuk tanda-tanda vital adalah...", opts: ["Struktur tubuh","Tekanan darah","Denyut nadi","Suhu tubuh"], ans: 0 },
+  { q: "56. Untuk pengguna hemiplegia kanan, cara memakai celana yang benar adalah...", opts: ["Mengangkat kedua kaki tinggi-tinggi","Memakaikan dari sisi kiri dulu lalu ke sisi kanan","Menaikkan kaki kiri lalu bangkit berdiri","Memakaikan dari sisi sakit (kanan) dulu, lalu ke sisi kiri kemudian menaikkan celana"], ans: 3 },
+  { q: "57. Fase diastolik terjadi ketika...", opts: ["Tekanan darah saat jantung berkontraksi","Tekanan darah saat jantung berelaksasi","Tekanan darah meninggi","Paru-paru memompa udara"], ans: 1 },
+  { q: "58. Penyebab terjadinya pruritus adalah...", opts: ["Kulit yang lembap","Kulit kering karena penuaan, perubahan suhu, dan jenis pakaian","Kondisi lingkungan yang panas","Perubahan pada pembuluh darah karena penuaan"], ans: 1 },
+  { q: "59. Saat menuruni lereng, hal yang harus diperhatikan perawat lansia bagi pengguna kursi roda adalah...", opts: ["Staf perawat menginjak tuas kuat-kuat","Menuruni lereng dengan kursi roda menghadap ke belakang","Menuruni lereng dengan kursi roda menghadap ke depan","Staf perawat merentangkan kakinya ke samping"], ans: 1 },
+  { q: "60. Fungsi ginjal yang benar adalah...", opts: ["Membawa urine ke kandung kemih","Menampung urine","Sebagai saluran pembuang pada sistem ekskresi","Menyaring darah dari zat tidak diperlukan dan menghasilkan urine"], ans: 3 },
+  { q: "61. Kehilangan kontrol kandung kemih, mulai keluarnya sedikit urin saat bersin/batuk/tertawa hingga tidak dapat menahan kencing disebut...", opts: ["Defekasi","Ekskresi","Inkontinensia","Demensia"], ans: 2 },
+  { q: "62. Hal yang perlu diperhatikan saat berganti pakaian bagi pengguna hemiplegia adalah...", opts: ["Memakaikan pakaian dari sisi sakit terlebih dahulu","Saat melepaskan pakaian sebaiknya dari sisi sakit terlebih dahulu","Pengguna mengambil pakaiannya sendiri","Mengatur suhu tubuh"], ans: 0 },
+  { q: "63. Memotong kuku sebaiknya dilakukan pada saat...", opts: ["Sebelum makan","Setelah makan","Sebelum mandi","Setelah mandi"], ans: 3 },
+  { q: "64. Pengertian sianosis yang benar adalah...", opts: ["Kondisi warna bibir dan kuku membiru akibat kesulitan bernapas parah","Gelombang ritme pernapasan normal","Proses memasukkan oksigen dan mengeluarkan karbon dioksida","Pilihan ganda"], ans: 0 },
+  { q: "65. Saraf yang bekerja saat beraktivitas dan tegang (khawatir, marah, stres) adalah...", opts: ["Saraf tepi","Saraf parasimpatik","Saraf simpatik","Saraf otonom"], ans: 2 },
+  { q: "66. Pernyataan yang benar mengenai cara pemakaian sarung tangan sekali pakai adalah...", opts: ["Mengganti setelah semua tindakan selesai dalam 1 bangsal","Membuangnya ke tempat sampah organik","Membalik sisi kotor ke dalam sebelum membuangnya","Setelah digunakan bisa dicuci untuk dipakai kembali"], ans: 2 },
+  { q: "67. Pernyataan yang benar dari pilihan berikut adalah...", opts: ["Tiga elemen penyakit menular adalah sumber infeksi, inang, obat","Dasar pengendalian penyakit menular mencakup 4 hal","Memutus rantai penyakit menular dapat dilakukan dengan menghilangkan inang","Dasar pengendalian penyakit menular di antaranya dengan cara tidak membawanya keluar"], ans: 3 },
+  { q: "68. Urutan alur dasar proses perawatan lansia yang benar adalah...", opts: ["Penyusunan rencana–pelaksanaan–evaluasi–penilaian","Penyusunan rencana–penilaian–evaluasi–pelaksanaan","Penilaian–penyusunan rencana–pelaksanaan–evaluasi","Penilaian–penyusunan rencana–evaluasi–pelaksanaan"], ans: 2 },
+  { q: "69. Pernyataan yang benar mengenai layanan kunjungan adalah...", opts: ["Layanan yang dilakukan di fasilitas lansia pada siang hari","Layanan yang diberikan dengan berkunjung ke rumah pengguna","Salah satu layanannya adalah day service","Layanan yang dilakukan di panti lansia tidak hanya pada siang hari"], ans: 1 },
+  { q: "70. Pilihan yang benar dari pernyataan berikut adalah...", opts: ["Pernapasan dilakukan secara teratur dan sadar","Jika kesulitan bernapas parah, warna bibir dan kulit akan memerah","Saat memeriksa pernapasan, staf perawat memeriksa apakah ada dahak menyumbat, susah bernapas, atau mengeluarkan bunyi","Frekuensi pernapasan setiap orang sama"], ans: 2 }
+];
+
+// ==================== UTIL ====================
+function shuffleArray(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+// ==================== STATE ====================
+let playerName = "", playerClass = "";
+let quizData = [], currentIndex = 0, score = 0, answered = false;
+let timerInterval = null, remainingSeconds = DURATION_SECONDS, quizFinished = false;
+
+// ==================== DOM ====================
+const screenStart  = document.getElementById("screen-start");
+const screenQuiz   = document.getElementById("screen-quiz");
+const screenResult = document.getElementById("screen-result");
+const nameInput   = document.getElementById("nameInput");
+const classInput  = document.getElementById("classInput");
+const startBtn    = document.getElementById("startBtn");
+const restartBtn  = document.getElementById("restartBtn");
+const timerBar    = document.getElementById("timerBar");
+const timerText   = document.getElementById("timerText");
+const progressBar = document.getElementById("progressBar");
+const counter     = document.getElementById("counter");
+const qText       = document.getElementById("qText");
+const optionsBox  = document.getElementById("options");
+const resultName  = document.getElementById("resultName");
+const resultClass = document.getElementById("resultClass");
+const scoreBig    = document.getElementById("scoreBig");
+const scoreDetail = document.getElementById("scoreDetail");
+const pctBig      = document.getElementById("pctBig");
+const sendStatus  = document.getElementById("sendStatus");
+const LETTERS = ["A","B","C","D","E"];
+
+// ==================== EVENT ====================
+startBtn.addEventListener("click", () => {
+  const n = nameInput.value.trim();
+  const k = classInput.value.trim();
+  if (!n) { nameInput.focus(); nameInput.style.borderColor = "#e74c3c"; return; }
+  if (!k) { classInput.focus(); classInput.style.borderColor = "#e74c3c"; return; }
+  playerName = n; playerClass = k;
+  startQuiz();
+});
+[nameInput, classInput].forEach(inp => {
+  inp.addEventListener("input", () => inp.style.borderColor = "#ccd2e0");
+  inp.addEventListener("keydown", e => { if (e.key === "Enter") startBtn.click(); });
+});
+restartBtn.addEventListener("click", () => {
+  screenResult.classList.add("hidden");
+  screenStart.classList.remove("hidden");
+  nameInput.value = ""; classInput.value = ""; sendStatus.textContent = "";
+});
+
+// ==================== LOGIKA ====================
+function buildShuffledQuiz() {
+  return shuffleArray(QUESTIONS).map(item => {
+    const objs = item.opts.map((text, idx) => ({ text, correct: idx === item.ans }));
+    const sh = shuffleArray(objs);
+    return { q: item.q, opts: sh.map(o => o.text), ans: sh.findIndex(o => o.correct) };
+  });
+}
+function startQuiz() {
+  quizData = buildShuffledQuiz();
+  currentIndex = 0; score = 0; answered = false; quizFinished = false;
+  remainingSeconds = DURATION_SECONDS;
+  screenStart.classList.add("hidden");
+  screenResult.classList.add("hidden");
+  screenQuiz.classList.remove("hidden");
+  sendStatus.textContent = "";
+  updateTimerDisplay();
+  startTimer();
+  renderQuestion();
+}
+function startTimer() {
+  clearInterval(timerInterval);
+  timerInterval = setInterval(() => {
+    if (quizFinished) { clearInterval(timerInterval); return; }
+    remainingSeconds--;
+    updateTimerDisplay();
+    if (remainingSeconds <= 0) { clearInterval(timerInterval); finishQuiz(true); }
+  }, 1000);
+}
+function updateTimerDisplay() {
+  const m = Math.floor(remainingSeconds / 60).toString().padStart(2,"0");
+  const s = (remainingSeconds % 60).toString().padStart(2,"0");
+  timerText.textContent = m + ":" + s;
+  if (remainingSeconds <= 300) timerBar.classList.add("warning");
+  else timerBar.classList.remove("warning");
+}
+function renderQuestion() {
+  answered = false;
+  const q = quizData[currentIndex];
+  counter.textContent = (currentIndex + 1) + " / " + quizData.length;
+  progressBar.style.width = (currentIndex / quizData.length * 100) + "%";
+  qText.textContent = q.q;
+  optionsBox.innerHTML = "";
+  q.opts.forEach((opt, i) => {
+    const div = document.createElement("div");
+    div.className = "option";
+    div.innerHTML = '<span class="letter">' + LETTERS[i] + '.</span><span>' + opt + '</span>';
+    div.addEventListener("click", () => selectAnswer(i));
+    optionsBox.appendChild(div);
+  });
+}
+function selectAnswer(sel) {
+  if (answered || quizFinished) return;
+  answered = true;
+  const els = optionsBox.querySelectorAll(".option");
+  els.forEach((el, i) => {
+    el.classList.add("disabled");
+    if (i === sel) el.classList.add("selected");
+  });
+  if (sel === quizData[currentIndex].ans) score++;
+  setTimeout(() => {
+    if (quizFinished) return;
+    currentIndex++;
+    if (currentIndex < quizData.length) renderQuestion();
+    else finishQuiz(false);
+  }, 350);
+}
+function finishQuiz(timeUp) {
+  if (quizFinished) return;
+  quizFinished = true;
+  clearInterval(timerInterval);
+  const total = quizData.length;
+  const answeredCount = timeUp ? currentIndex : total;
+  const pct = Math.round((score / total) * 100);
+
+  screenQuiz.classList.add("hidden");
+  screenResult.classList.remove("hidden");
+  resultName.textContent = "Nama: " + playerName;
+  resultClass.textContent = "Kelas: " + playerClass;
+  scoreBig.textContent = score;
+  scoreDetail.textContent = (timeUp ? "Waktu habis — " : "") + "dari " + total + " soal (terjawab: " + answeredCount + ")";
+  pctBig.textContent = pct + "%";
+  progressBar.style.width = "100%";
+
+  sendToGoogleSheet({
+    nama: playerName,
+    kelas: playerClass,
+    skor: score,
+    total: total,
+    persentase: pct,
+    waktuHabis: timeUp ? "Ya" : "Tidak",
+    terjawab: answeredCount
+  });
+}
+
+// ==================== KIRIM KE GOOGLE SHEETS ====================
+function sendToGoogleSheet(data) {
+  sendStatus.style.color = "#888";
+  sendStatus.textContent = "Mengirim hasil ke Google Sheets...";
+
+  // Gunakan FormData (paling kompatibel dengan Apps Script doPost)
+  const fd = new FormData();
+  fd.append("nama", data.nama);
+  fd.append("kelas", data.kelas);
+  fd.append("skor", data.skor);
+  fd.append("total", data.total);
+  fd.append("persentase", data.persentase);
+  fd.append("waktuHabis", data.waktuHabis);
+  fd.append("terjawab", data.terjawab);
+  fd.append("timestamp", new Date().toISOString());
+
+  fetch(GOOGLE_SHEET_URL, {
+    method: "POST",
+    mode: "no-cors",
+    body: fd
+  })
+  .then(() => {
+    // Catatan: dengan no-cors, kita tidak bisa membaca respons.
+    // Status "terkirim" berarti request sudah dikirim ke server.
+    sendStatus.textContent = "✅ Hasil telah dikirim ke Google Sheets.";
+    sendStatus.style.color = "#27ae60";
+  })
+  .catch((err) => {
+    sendStatus.textContent = "❌ Gagal mengirim: " + err.message + ". Periksa koneksi & URL Apps Script.";
+    sendStatus.style.color = "#e74c3c";
+  });
+}
+</script>
+</body>
+</html>
